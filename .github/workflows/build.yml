@@ -1,0 +1,22 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+      - run: |
+          unzip -q -o "$(ls *.zip | sort -V | tail -1)"
+          cd "$(dirname "$(find . -name settings.gradle | head -1)")"
+          gradle build > log.txt 2>&1 || { grep -E -A8 "error:|What went wrong" log.txt | head -150; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 7mxrlon-jar
+          path: "**/build/libs/*.jar"
